@@ -1,0 +1,157 @@
+{
+  "entities": {
+    "ChatSession": {
+      "title": "ChatSession",
+      "description": "An AI legal consultation session saved by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Session display title derived from the opening legal query."
+        },
+        "languageCode": {
+          "type": "string",
+          "enum": ["en", "hi", "gu"],
+          "description": "Language selected for the session."
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "description": "Short preview of the latest message."
+        },
+        "messageCount": {
+          "type": "integer",
+          "description": "Number of messages stored in this session."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["title", "languageCode", "lastMessagePreview", "messageCount", "createdAt", "updatedAt"]
+    },
+    "ChatMessageRecord": {
+      "title": "ChatMessageRecord",
+      "description": "Individual user or AI legal assistant message inside a chat session.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["user", "model"],
+          "description": "Speaker role."
+        },
+        "text": {
+          "type": "string",
+          "description": "Message body text."
+        },
+        "languageCode": {
+          "type": "string",
+          "enum": ["en", "hi", "gu"],
+          "description": "Language of the message."
+        },
+        "citations": {
+          "type": "array",
+          "description": "Bounded list of legal citation strings referenced in the response."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["role", "text", "languageCode", "citations", "createdAt"]
+    },
+    "BookmarkRecord": {
+      "title": "BookmarkRecord",
+      "description": "Saved legal document or judgment bookmark for quick user access.",
+      "type": "object",
+      "properties": {
+        "documentId": {
+          "type": "string",
+          "description": "Identifier of the bookmarked legal resource."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the legal resource."
+        },
+        "category": {
+          "type": "string",
+          "description": "Category key such as CONSTITUTION, CENTRAL_LAW, SUPREME_COURT."
+        },
+        "jurisdiction": {
+          "type": "string",
+          "description": "Union of India, State/UT, or Court name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["documentId", "title", "category", "jurisdiction", "createdAt"]
+    },
+    "FeedbackReport": {
+      "title": "FeedbackReport",
+      "description": "User feedback or legal content correction report submitted from the app.",
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": ["INACCURACY", "TRANSLATION", "CITATION", "BUG", "SUGGESTION"],
+          "description": "Type of feedback report."
+        },
+        "subject": {
+          "type": "string",
+          "description": "Short summary of the issue or suggestion."
+        },
+        "details": {
+          "type": "string",
+          "description": "Detailed description of the feedback."
+        },
+        "relatedDocId": {
+          "type": "string",
+          "description": "Optional related document ID."
+        },
+        "languageCode": {
+          "type": "string",
+          "enum": ["en", "hi", "gu"],
+          "description": "Active app language when submitted."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["SUBMITTED"],
+          "description": "Report submission status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["category", "subject", "details", "languageCode", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/chat_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/ChatSession" },
+      "description": "User-owned AI legal chat sessions."
+    },
+    "/users/{userId}/chat_sessions/{sessionId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessageRecord" },
+      "description": "Messages belonging to a user-owned AI legal chat session."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/BookmarkRecord" },
+      "description": "User-owned legal document bookmarks."
+    },
+    "/users/{userId}/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/FeedbackReport" },
+      "description": "User-owned legal accuracy and app feedback reports."
+    }
+  }
+}

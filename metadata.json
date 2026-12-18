@@ -1,0 +1,6 @@
+{
+  "name": "Bharat Legal AI",
+  "description": "Indian legal information, constitutional knowledge, court judgments, and multilingual AI legal assistant in English, Hindi, and Gujarati.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
