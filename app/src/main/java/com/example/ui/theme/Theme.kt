@@ -37,26 +37,28 @@ private val LightColorScheme = lightColorScheme(
 
 private val DarkColorScheme = darkColorScheme(
     primary = DarkPrimary,
-    onPrimary = NavyDeep,
+    onPrimary = DarkBackground,
     primaryContainer = DarkPrimaryContainer,
-    onPrimaryContainer = PureWhite,
+    onPrimaryContainer = DarkOnSurface,
     secondary = GoldBright,
-    onSecondary = NavyDeep,
-    secondaryContainer = NavySurface,
-    onSecondaryContainer = GoldSoftContainer,
+    onSecondary = DarkBackground,
+    secondaryContainer = DarkSurfaceVariant,
+    onSecondaryContainer = DarkOnSurface,
     tertiary = GoldBright,
-    onTertiary = NavyDeep,
-    tertiaryContainer = OnGoldContainer,
-    onTertiaryContainer = GoldSoftContainer,
+    onTertiary = DarkBackground,
+    tertiaryContainer = DarkGoldContainer,
+    onTertiaryContainer = GoldBright,
     background = DarkBackground,
     onBackground = DarkOnSurface,
     surface = DarkSurface,
     onSurface = DarkOnSurface,
     surfaceVariant = DarkSurfaceVariant,
     onSurfaceVariant = DarkTextSecondary,
-    outline = SlateSecondary,
-    error = StatusErrorContainer,
-    onError = StatusError
+    outline = DarkOutline,
+    error = StatusError,
+    onError = DarkBackground,
+    errorContainer = StatusErrorContainer,
+    onErrorContainer = StatusError
 )
 
 val BharatLegalShapes = Shapes(
@@ -68,10 +70,9 @@ val BharatLegalShapes = Shapes(
 
 @Composable
 fun BharatLegalTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    // Use our intentional Navy, White, and Gold legal identity rather than overriding with wallpaper dynamicColor
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
 
     MaterialTheme(

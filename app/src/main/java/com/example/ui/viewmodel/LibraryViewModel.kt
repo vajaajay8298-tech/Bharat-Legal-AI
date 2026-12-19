@@ -19,6 +19,7 @@ enum class LibraryTabFilter {
     SUPREME_COURT,
     HIGH_COURTS,
     OTHER_COURTS,
+    STOTRAS,
     SAVED
 }
 
@@ -63,7 +64,8 @@ class LibraryViewModel : ViewModel() {
 
         val filteredDocs = SampleLegalCatalog.sampleDocuments.filter { doc ->
             val matchesTab = when (tab) {
-                LibraryTabFilter.ALL, LibraryTabFilter.SAVED -> true
+                LibraryTabFilter.ALL -> q.isNotBlank() || doc.category != LegalCategory.STOTRA
+                LibraryTabFilter.SAVED -> true
                 LibraryTabFilter.CONSTITUTION -> doc.category == LegalCategory.CONSTITUTION
                 LibraryTabFilter.CENTRAL_LAWS -> doc.category == LegalCategory.CENTRAL_LAW
                 LibraryTabFilter.STATE_LAWS -> doc.category == LegalCategory.STATE_LAW &&
@@ -73,6 +75,7 @@ class LibraryViewModel : ViewModel() {
                     (hcId == null || doc.jurisdictionId == hcId)
                 LibraryTabFilter.OTHER_COURTS -> doc.category == LegalCategory.OTHER_COURT &&
                     (ocId == null || doc.jurisdictionId == ocId)
+                LibraryTabFilter.STOTRAS -> doc.category == LegalCategory.STOTRA
             }
             val matchesQuery = q.isBlank() ||
                 doc.titleEn.lowercase().contains(q) ||

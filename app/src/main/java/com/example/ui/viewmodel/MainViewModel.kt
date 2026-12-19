@@ -42,7 +42,7 @@ class MainViewModel(
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-            initialValue = AppLanguage.ENGLISH
+            initialValue = AppLanguage.GUJARATI
         )
 
     val disclaimerSeen: StateFlow<Boolean> = preferencesRepository.disclaimerSeenFlow

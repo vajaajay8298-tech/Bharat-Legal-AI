@@ -81,10 +81,10 @@ fun SampleDataBadge(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        color = GoldSoftContainer,
-        contentColor = OnGoldContainer,
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
         shape = RoundedCornerShape(6.dp),
-        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.6f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.45f)),
         modifier = modifier
     ) {
         Text(

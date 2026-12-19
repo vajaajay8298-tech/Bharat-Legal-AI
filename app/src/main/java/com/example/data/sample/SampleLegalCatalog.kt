@@ -582,6 +582,148 @@ object SampleLegalCatalog {
             fullTextHi = "[नमूना डेटा — सभी अधिकरण आदेश आयात नहीं हैं]\n\nउपभोक्ता शिकायतें जिला (₹50 लाख तक), राज्य (₹50 लाख से ₹2 करोड़) और राष्ट्रीय आयोग (₹2 करोड़ से अधिक) में दायर की जाती हैं।",
             fullTextGu = "[નમૂના ડેટા — તમામ ટ્રિબ્યુનલ આદેશો આયાત થયા નથી]\n\nગ્રાહક ફરિયાદો જિલ્લા (₹50 લાખ સુધી), રાજ્ય (₹50 લાખ થી ₹2 કરોડ) અને રાષ્ટ્રીય આયોગ (₹2 કરોડથી વધુ) સમક્ષ દાખલ થાય છે.",
             tags = listOf("Consumer Commission", "NCDRC", "Tribunal")
+        ),
+
+        // --- TRADITIONAL STOTRAS & JUSTICE MAXIMS (CULTURAL SAMPLE ENTRIES) ---
+        LegalDocument(
+            id = "stotra_satyameva_jayate",
+            category = LegalCategory.STOTRA,
+            jurisdictionId = "cultural_india",
+            jurisdictionName = "Traditional Heritage • Stotra",
+            titleEn = "Satyameva Jayate — Truth Alone Triumphs",
+            titleHi = "सत्यमेव जयते — सत्य की ही विजय होती है",
+            titleGu = "સત્યમેવ જયતે — સત્યનો જ વિજય થાય છે",
+            citation = "Mundaka Upanishad 3.1.6 • National Motto [CULTURAL SAMPLE]",
+            effectiveOrJudgmentDate = "Adopted 26 Jan 1950",
+            summaryEn = "[SAMPLE DATA] Traditional Vedic invocation inscribed beneath the State Emblem of India. Cultural reference — not a statutory law.",
+            summaryHi = "[नमूना डेटा] भारत के राजचिह्न के नीचे अंकित पारंपरिक उपनिषद वाक्य। सांस्कृतिक संदर्भ — वैधानिक कानून नहीं।",
+            summaryGu = "[નમૂના ડેટા] ભારતના રાષ્ટ્રીય પ્રતીક નીચે અંકિત પારંપરિક ઉપનિષદ મંત્ર. સાંસ્કૃતિક સંદર્ભ — કાયદાકીય જોગવાઈ નથી.",
+            fullTextEn = """
+                [CULTURAL & EDUCATIONAL SAMPLE ENTRY — NOT A STATUTE OR COURT JUDGMENT]
+                
+                सत्यमेव जयते नानृतं सत्येन पन्था विततो देवयानः।
+                Satyameva Jayate Nanritam, Satyena Pantha Vitato Devayanah.
+                
+                Meaning:
+                "Truth alone triumphs, not falsehood. Through truth the divine path is laid out."
+                
+                Context:
+                Drawn from the Mundaka Upanishad (3.1.6), the phrase "Satyameva Jayate" was adopted as the national motto of India beneath the Lion Capital of Ashoka. It reflects the ethical ideal of truthfulness in civic life and justice.
+            """.trimIndent(),
+            fullTextHi = """
+                [सांस्कृतिक एवं शैक्षिक नमूना प्रविष्टि — यह कोई अधिनियम या न्यायालय निर्णय नहीं है]
+                
+                सत्यमेव जयते नानृतं सत्येन पन्था विततो देवयानः।
+                
+                अर्थ:
+                "सत्य की ही विजय होती है, असत्य की नहीं। सत्य के मार्ग से ही श्रेष्ठ पथ प्रशस्त होता है।"
+                
+                यह वाक्य मुंडक उपनिषद (3.1.6) से लिया गया है और भारत के राष्ट्रीय प्रतीक के नीचे आदर्श वाक्य के रूप में अंकित है।
+            """.trimIndent(),
+            fullTextGu = """
+                [સાંસ્કૃતિક અને શૈક્ષણિક નમૂના નોંધ — આ કોઈ કાયદો કે કોર્ટ ચુકાદો નથી]
+                
+                सत्यमेव जयते नानृतं सत्येन पन्था विततो देवयानः।
+                (સત્યમેવ જયતે નાનૃતં સત્યેન પન્થા વિતતો દેવયાનઃ।)
+                
+                અર્થ:
+                "સત્યનો જ વિજય થાય છે, અસત્યનો નહીં. સત્ય દ્વારા જ શ્રેષ્ઠ માર્ગ ખૂલે છે."
+                
+                મુંડક ઉપનિષદ (3.1.6) માંથી લેવાયેલું આ સૂત્ર ભારતના રાષ્ટ્રીય પ્રતીક નીચે રાષ્ટ્રીય આદર્શ વાક્ય તરીકે સ્વીકારવામાં આવ્યું છે.
+            """.trimIndent(),
+            tags = listOf("Stotra", "Satyameva Jayate", "Heritage", "Gujarati", "English")
+        ),
+        LegalDocument(
+            id = "stotra_sarve_bhavantu",
+            category = LegalCategory.STOTRA,
+            jurisdictionId = "cultural_india",
+            jurisdictionName = "Traditional Heritage • Shanti Path",
+            titleEn = "Sarve Bhavantu Sukhinah — Peace Invocation",
+            titleHi = "सर्वे भवन्तु सुखिनः — शांति पाठ",
+            titleGu = "સર્વે ભવન્તુ સુખિનઃ — શાંતિ પાઠ",
+            citation = "Traditional Sanskrit Prayer • Shanti Stotra [CULTURAL SAMPLE]",
+            effectiveOrJudgmentDate = "Traditional Reference",
+            summaryEn = "[SAMPLE DATA] Classical Indian prayer wishing happiness, health, and harmony for all beings. Cultural reference — not a statutory law.",
+            summaryHi = "[नमूना डेटा] सभी प्राणियों के सुख, स्वास्थ्य और कल्याण की कामना करने वाला पारंपरिक शांति पाठ।",
+            summaryGu = "[નમૂના ડેટા] સર્વ જીવોના સુખ, આરોગ્ય અને કલ્યાણની પ્રાર્થના કરતો પારંપરિક શાંતિ પાઠ.",
+            fullTextEn = """
+                [CULTURAL & EDUCATIONAL SAMPLE ENTRY — NOT A STATUTE OR COURT JUDGMENT]
+                
+                सर्वे भवन्तु सुखिनः सर्वे सन्तु निरामयाः।
+                सर्वे भद्राणि पश्यन्तु मा कश्चिद्दुःखभाग्भवेत्।
+                ॐ शान्तिः शान्तिः शान्तिः॥
+                
+                Meaning:
+                "May all be happy, may all be free from illness.
+                May all see what is auspicious, may no one suffer sorrow.
+                Om Peace, Peace, Peace."
+            """.trimIndent(),
+            fullTextHi = """
+                [सांस्कृतिक एवं शैक्षिक नमूना प्रविष्टि — यह कोई अधिनियम या न्यायालय निर्णय नहीं है]
+                
+                सर्वे भवन्तु सुखिनः सर्वे सन्तु निरामयाः।
+                सर्वे भद्राणि पश्यन्तु मा कश्चिद्दुःखभाग्भवेत्।
+                ॐ शान्तिः शान्तिः शान्तिः॥
+                
+                अर्थ:
+                "सभी सुखी हों, सभी निरोगी हों, सभी शुभ देखें और कोई भी दुःखी न हो।"
+            """.trimIndent(),
+            fullTextGu = """
+                [સાંસ્કૃતિક અને શૈક્ષણિક નમૂના નોંધ — આ કોઈ કાયદો કે કોર્ટ ચુકાદો નથી]
+                
+                સર્વે ભવન્તુ સુખિનઃ સર્વે સન્તુ નિરામયાઃ।
+                સર્વે ભદ્રાણિ પશ્યન્તુ મા કશ્ચિદ્દુઃખભાગ્ભવેત્।
+                ૐ શાંતિઃ શાંતિઃ શાંતિઃ॥
+                
+                અર્થ:
+                "સૌ સુખી થાય, સૌ નિરોગી રહે, સૌ મંગલમય જુએ અને કોઈને પણ દુઃખ ન થાય. ૐ શાંતિઃ શાંતિઃ શાંતિઃ."
+            """.trimIndent(),
+            tags = listOf("Stotra", "Shanti Path", "Prayer", "Heritage")
+        ),
+        LegalDocument(
+            id = "stotra_dharmo_rakshati",
+            category = LegalCategory.STOTRA,
+            jurisdictionId = "cultural_india",
+            jurisdictionName = "Traditional Heritage • Justice Maxim",
+            titleEn = "Dharmo Rakshati Rakshitah — Righteousness Protects",
+            titleHi = "धर्मो रक्षति रक्षितः — धर्म रक्षा करता है",
+            titleGu = "ધર્મો રક્ષતિ રક્ષિતઃ — ધર્મ રક્ષિતની રક્ષા કરે છે",
+            citation = "Classical Sanskrit Maxim [CULTURAL SAMPLE]",
+            effectiveOrJudgmentDate = "Traditional Reference",
+            summaryEn = "[SAMPLE DATA] Traditional Indian maxim emphasizing that upholding duty, fairness, and justice protects society in return.",
+            summaryHi = "[नमूना डेटा] पारंपरिक सूत्र जो बताता है कि न्याय और कर्तव्य की रक्षा करने से समाज की भी रक्षा होती है।",
+            summaryGu = "[નમૂના ડેટા] ન્યાય, ફરજ અને સત્યનું રક્ષણ કરવાથી સમાજ અને વ્યક્તિની રક્ષા થાય છે તે દર્શાવતો પારંપરિક શ્લોક.",
+            fullTextEn = """
+                [CULTURAL & EDUCATIONAL SAMPLE ENTRY — NOT A STATUTE OR COURT JUDGMENT]
+                
+                धर्मो रक्षति रक्षितः।
+                Dharmo Rakshati Rakshitah.
+                
+                Meaning:
+                "Righteousness (dharma / duty / justice) protects those who uphold and protect it."
+                
+                Context:
+                Widely revered across Indian legal heritage as a reminder of civic duty, fairness, and ethical governance. Note that this is a cultural maxim and not an enforceable statutory provision.
+            """.trimIndent(),
+            fullTextHi = """
+                [सांस्कृतिक एवं शैक्षिक नमूना प्रविष्टि — यह कोई अधिनियम या न्यायालय निर्णय नहीं है]
+                
+                धर्मो रक्षति रक्षितः।
+                
+                अर्थ:
+                "जो न्याय, कर्तव्य और धर्म की रक्षा करता है, धर्म उसकी रक्षा करता है।"
+            """.trimIndent(),
+            fullTextGu = """
+                [સાંસ્કૃતિક અને શૈક્ષણિક નમૂના નોંધ — આ કોઈ કાયદો કે કોર્ટ ચુકાદો નથી]
+                
+                ધર્મો રક્ષતિ રક્ષિતઃ।
+                
+                અર્થ:
+                "જે વ્યક્તિ ન્યાય, ફરજ અને ધર્મનું રક્ષણ કરે છે, ધર્મ તેની રક્ષા કરે છે."
+                
+                આ એક સાંસ્કૃતિક અને નૈતિક સૂત્ર છે; કોઈ કાયદાકીય કલમ નથી.
+            """.trimIndent(),
+            tags = listOf("Stotra", "Dharma", "Justice Maxim", "Heritage")
         )
     )
 

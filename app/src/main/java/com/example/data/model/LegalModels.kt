@@ -13,7 +13,8 @@ enum class LegalCategory(val key: String) {
     SUPREME_COURT("SUPREME_COURT"),
     HIGH_COURT("HIGH_COURT"),
     OTHER_COURT("OTHER_COURT"),
-    AMENDMENT("AMENDMENT")
+    AMENDMENT("AMENDMENT"),
+    STOTRA("STOTRA")
 }
 
 enum class JurisdictionType {

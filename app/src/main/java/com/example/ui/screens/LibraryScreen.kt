@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -76,6 +77,7 @@ fun LibraryScreen(
     onOpenPdf: (LegalDocument) -> Unit,
     onToggleBookmark: (LegalDocument) -> Unit,
     onAskAiAbout: (String) -> Unit,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val bookmarkedIds = (bookmarksState as? CloudUiState.Success)?.data ?: emptySet()
@@ -109,11 +111,24 @@ fun LibraryScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = strings.libraryTitle,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                            if (onBack != null) {
+                                IconButton(onClick = onBack, modifier = Modifier.testTag("library_back_button")) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = "Back",
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                            Text(
+                                text = strings.libraryTitle,
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                         SampleDataBadge(label = strings.sampleDataBadge)
                     }
 
@@ -158,6 +173,7 @@ fun LibraryScreen(
                             LibraryTabFilter.SUPREME_COURT to strings.supremeCourtTitle,
                             LibraryTabFilter.HIGH_COURTS to strings.highCourtsTitle,
                             LibraryTabFilter.OTHER_COURTS to strings.otherCourtsTitle,
+                            LibraryTabFilter.STOTRAS to strings.stotrasCategoryTitle,
                             LibraryTabFilter.SAVED to strings.navSaved
                         )
                         tabs.forEach { (tab, label) ->

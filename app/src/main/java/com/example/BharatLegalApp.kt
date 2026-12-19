@@ -1,28 +1,35 @@
 package com.example
 
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.LibraryBooks
-import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.HistoryEdu
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.HistoryEdu
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -32,8 +39,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
@@ -50,7 +60,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.core.auth.attemptAutoSignIn
-import com.example.core.auth.authStateFlow
 import com.example.core.auth.signOutUser
 import com.example.core.localization.AppStringsProvider
 import com.example.core.preferences.UserPreferencesRepository
@@ -61,9 +70,9 @@ import com.example.ui.components.AccountAuthDialog
 import com.example.ui.components.DisclaimerDialog
 import com.example.ui.components.FeedbackDialog
 import com.example.ui.screens.AmendmentsScreen
+import com.example.ui.screens.CategoriesGridScreen
 import com.example.ui.screens.ChatScreen
 import com.example.ui.screens.DocumentDetailScreen
-import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LibraryScreen
 import com.example.ui.screens.PdfViewerScreen
 import com.example.ui.viewmodel.ChatViewModel
@@ -76,8 +85,8 @@ import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 
 private object Routes {
-    const val HOME = "home"
     const val CHAT = "chat"
+    const val CATEGORIES = "categories"
     const val LIBRARY = "library"
     const val AMENDMENTS = "amendments"
     const val DETAIL = "detail/{docId}"
@@ -99,7 +108,6 @@ fun BharatLegalApp() {
         onDispose { Firebase.auth.removeAuthStateListener(listener) }
     }
 
-    // Attempt silent Credential Manager auto sign-in once at startup; guests continue seamlessly if unauthenticated
     LaunchedEffect(Unit) {
         attemptAutoSignIn(
             context = context,
@@ -209,246 +217,157 @@ fun BharatLegalApp() {
             navigateTopLevel(Routes.CHAT)
         }
 
-        val showBottomOrRailNav = currentRoute in setOf(
-            Routes.HOME, Routes.CHAT, Routes.LIBRARY, Routes.AMENDMENTS
-        )
+        val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        val showBottomNav = !isImeVisible && (currentRoute == Routes.CHAT || currentRoute == Routes.CATEGORIES)
+        val scaffoldInsets = if (currentRoute == Routes.CHAT) {
+            // Avoid stacking navigationBars inset under ChatScreen's imePadding(); bottomBar handles nav bar when closed.
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+        } else {
+            WindowInsets.safeDrawing
+        }
 
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val useRail = maxWidth >= 700.dp
-
-            Scaffold(
-                snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-                bottomBar = {
-                    if (showBottomOrRailNav && !useRail) {
-                        NavigationBar(
-                            containerColor = MaterialTheme.colorScheme.surface
-                        ) {
-                            NavigationBarItem(
-                                selected = currentRoute == Routes.HOME,
-                                onClick = { navigateTopLevel(Routes.HOME) },
-                                icon = {
-                                    Icon(
-                                        if (currentRoute == Routes.HOME) Icons.Filled.Home else Icons.Outlined.Home,
-                                        contentDescription = strings.navHome
-                                    )
-                                },
-                                label = { Text(strings.navHome, maxLines = 1) },
-                                modifier = Modifier.testTag("nav_home")
-                            )
-                            NavigationBarItem(
-                                selected = currentRoute == Routes.CHAT,
-                                onClick = { navigateTopLevel(Routes.CHAT) },
-                                icon = {
-                                    Icon(
-                                        if (currentRoute == Routes.CHAT) Icons.Filled.AutoAwesome else Icons.Outlined.AutoAwesome,
-                                        contentDescription = strings.navAiChat
-                                    )
-                                },
-                                label = { Text(strings.navAiChat, maxLines = 1) },
-                                modifier = Modifier.testTag("nav_chat")
-                            )
-                            NavigationBarItem(
-                                selected = currentRoute == Routes.LIBRARY,
-                                onClick = { navigateTopLevel(Routes.LIBRARY) },
-                                icon = {
-                                    Icon(
-                                        if (currentRoute == Routes.LIBRARY) Icons.AutoMirrored.Filled.LibraryBooks else Icons.AutoMirrored.Outlined.LibraryBooks,
-                                        contentDescription = strings.navLibrary
-                                    )
-                                },
-                                label = { Text(strings.navLibrary, maxLines = 1) },
-                                modifier = Modifier.testTag("nav_library")
-                            )
-                            NavigationBarItem(
-                                selected = currentRoute == Routes.AMENDMENTS,
-                                onClick = { navigateTopLevel(Routes.AMENDMENTS) },
-                                icon = {
-                                    Icon(
-                                        if (currentRoute == Routes.AMENDMENTS) Icons.Filled.HistoryEdu else Icons.Outlined.HistoryEdu,
-                                        contentDescription = strings.navAmendments
-                                    )
-                                },
-                                label = { Text(strings.navAmendments, maxLines = 1) },
-                                modifier = Modifier.testTag("nav_amendments")
-                            )
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = scaffoldInsets,
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            bottomBar = {
+                if (showBottomNav) {
+                    MinimalTwoTabBottomBar(
+                        isChatSelected = currentRoute == Routes.CHAT,
+                        isCategoriesSelected = currentRoute == Routes.CATEGORIES,
+                        homeLabel = strings.navHome,
+                        categoriesLabel = strings.quickModulesTitle,
+                        onSelectChat = { navigateTopLevel(Routes.CHAT) },
+                        onSelectCategories = { navigateTopLevel(Routes.CATEGORIES) }
+                    )
+                }
+            }
+        ) { innerPadding ->
+            NavHost(
+                navController = navController,
+                startDestination = Routes.CHAT,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(innerPadding)
+            ) {
+                // Tab 1: Home Icon -> Minimalist AI Chat Screen (Default Active Tab)
+                composable(Routes.CHAT) {
+                    ChatScreen(
+                        strings = strings,
+                        currentLanguage = language,
+                        currentUser = currentUser,
+                        messages = chatMessages,
+                        sessionsState = chatSessionsState,
+                        activeSessionId = activeSessionId,
+                        aiState = aiState,
+                        initialPrompt = pendingAiPrompt,
+                        onConsumeInitialPrompt = { pendingAiPrompt = null },
+                        onSelectLanguage = mainViewModel::setLanguage,
+                        onSendMessage = { prompt -> chatViewModel.sendMessage(prompt, language) },
+                        onNewChat = chatViewModel::startNewChat,
+                        onSelectSession = chatViewModel::selectSession,
+                        onDeleteSession = chatViewModel::deleteSession,
+                        onOpenAccount = { showAccountDialog = true },
+                        onOpenFeedback = {
+                            feedbackRelatedDocId = null
+                            mainViewModel.resetFeedbackState()
+                            showFeedbackDialog = true
+                        },
+                        onOpenDisclaimer = { showDisclaimerDialog = true },
+                        onSignOut = {
+                            signOutUser(credentialManager, scope) {
+                                currentUser = null
+                            }
                         }
+                    )
+                }
+
+                // Tab 2: 4-Dots / Grid Icon -> All Legal Categories & Features Grid
+                composable(Routes.CATEGORIES) {
+                    CategoriesGridScreen(
+                        strings = strings,
+                        onAskAiPrompt = openAiWithPrompt,
+                        onOpenLibraryTab = { tab: LibraryTabFilter ->
+                            libraryViewModel.updateSearchQuery("")
+                            libraryViewModel.selectTab(tab)
+                            navController.navigate(Routes.LIBRARY)
+                        },
+                        onOpenAmendments = { navController.navigate(Routes.AMENDMENTS) },
+                        onOpenDisclaimer = { showDisclaimerDialog = true }
+                    )
+                }
+
+                composable(Routes.LIBRARY) {
+                    LibraryScreen(
+                        state = libraryState,
+                        language = language,
+                        strings = strings,
+                        bookmarksState = bookmarksState,
+                        onSelectTab = libraryViewModel::selectTab,
+                        onSearchChange = libraryViewModel::updateSearchQuery,
+                        onSelectStateOrUt = libraryViewModel::selectStateOrUt,
+                        onSelectHighCourt = libraryViewModel::selectHighCourt,
+                        onSelectOtherCourt = libraryViewModel::selectOtherCourt,
+                        onOpenDocument = { doc -> navController.navigate("detail/${doc.id}") },
+                        onOpenPdf = { doc -> navController.navigate("pdf/${doc.id}") },
+                        onToggleBookmark = { doc -> mainViewModel.toggleBookmark(doc, language) },
+                        onAskAiAbout = openAiWithPrompt,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(Routes.AMENDMENTS) {
+                    AmendmentsScreen(
+                        amendments = libraryState.amendments,
+                        language = language,
+                        strings = strings,
+                        onOpenLinkedDocument = { docId -> navController.navigate("detail/$docId") },
+                        onAskAiAboutAmendment = openAiWithPrompt,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(
+                    route = Routes.DETAIL,
+                    arguments = listOf(navArgument("docId") { type = NavType.StringType })
+                ) { entry ->
+                    val docId = entry.arguments?.getString("docId").orEmpty()
+                    val doc = SampleLegalCatalog.findDocumentById(docId)
+                    val bookmarkedIds = (bookmarksState as? CloudUiState.Success)?.data ?: emptySet()
+                    if (doc != null) {
+                        DocumentDetailScreen(
+                            document = doc,
+                            language = language,
+                            strings = strings,
+                            isBookmarked = doc.id in bookmarkedIds,
+                            onBack = { navController.popBackStack() },
+                            onToggleBookmark = { mainViewModel.toggleBookmark(doc, language) },
+                            onOpenPdf = { navController.navigate("pdf/${doc.id}") },
+                            onAskAi = openAiWithPrompt,
+                            onReportFeedback = {
+                                feedbackRelatedDocId = doc.id
+                                mainViewModel.resetFeedbackState()
+                                showFeedbackDialog = true
+                            },
+                            onOpenDisclaimer = { showDisclaimerDialog = true }
+                        )
                     }
                 }
-            ) { innerPadding ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                ) {
-                    if (showBottomOrRailNav && useRail) {
-                        NavigationRail(
-                            containerColor = MaterialTheme.colorScheme.surface
-                        ) {
-                            NavigationRailItem(
-                                selected = currentRoute == Routes.HOME,
-                                onClick = { navigateTopLevel(Routes.HOME) },
-                                icon = {
-                                    Icon(
-                                        if (currentRoute == Routes.HOME) Icons.Filled.Home else Icons.Outlined.Home,
-                                        contentDescription = strings.navHome
-                                    )
-                                },
-                                label = { Text(strings.navHome) }
-                            )
-                            NavigationRailItem(
-                                selected = currentRoute == Routes.CHAT,
-                                onClick = { navigateTopLevel(Routes.CHAT) },
-                                icon = {
-                                    Icon(
-                                        if (currentRoute == Routes.CHAT) Icons.Filled.AutoAwesome else Icons.Outlined.AutoAwesome,
-                                        contentDescription = strings.navAiChat
-                                    )
-                                },
-                                label = { Text(strings.navAiChat) }
-                            )
-                            NavigationRailItem(
-                                selected = currentRoute == Routes.LIBRARY,
-                                onClick = { navigateTopLevel(Routes.LIBRARY) },
-                                icon = {
-                                    Icon(
-                                        if (currentRoute == Routes.LIBRARY) Icons.AutoMirrored.Filled.LibraryBooks else Icons.AutoMirrored.Outlined.LibraryBooks,
-                                        contentDescription = strings.navLibrary
-                                    )
-                                },
-                                label = { Text(strings.navLibrary) }
-                            )
-                            NavigationRailItem(
-                                selected = currentRoute == Routes.AMENDMENTS,
-                                onClick = { navigateTopLevel(Routes.AMENDMENTS) },
-                                icon = {
-                                    Icon(
-                                        if (currentRoute == Routes.AMENDMENTS) Icons.Filled.HistoryEdu else Icons.Outlined.HistoryEdu,
-                                        contentDescription = strings.navAmendments
-                                    )
-                                },
-                                label = { Text(strings.navAmendments) }
-                            )
-                        }
-                    }
 
-                    NavHost(
-                        navController = navController,
-                        startDestination = Routes.HOME,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        composable(Routes.HOME) {
-                            HomeScreen(
-                                strings = strings,
-                                currentLanguage = language,
-                                currentUser = currentUser,
-                                onSelectLanguage = mainViewModel::setLanguage,
-                                onOpenAccount = { showAccountDialog = true },
-                                onOpenFeedback = {
-                                    feedbackRelatedDocId = null
-                                    mainViewModel.resetFeedbackState()
-                                    showFeedbackDialog = true
-                                },
-                                onOpenDisclaimer = { showDisclaimerDialog = true },
-                                onOpenAiChat = openAiWithPrompt,
-                                onOpenLibraryTab = { tab: LibraryTabFilter ->
-                                    libraryViewModel.selectTab(tab)
-                                    navigateTopLevel(Routes.LIBRARY)
-                                },
-                                onOpenAmendments = { navigateTopLevel(Routes.AMENDMENTS) }
-                            )
-                        }
-
-                        composable(Routes.CHAT) {
-                            ChatScreen(
-                                strings = strings,
-                                currentLanguage = language,
-                                currentUser = currentUser,
-                                messages = chatMessages,
-                                sessionsState = chatSessionsState,
-                                activeSessionId = activeSessionId,
-                                aiState = aiState,
-                                initialPrompt = pendingAiPrompt,
-                                onConsumeInitialPrompt = { pendingAiPrompt = null },
-                                onSelectLanguage = mainViewModel::setLanguage,
-                                onSendMessage = { prompt -> chatViewModel.sendMessage(prompt, language) },
-                                onNewChat = chatViewModel::startNewChat,
-                                onSelectSession = chatViewModel::selectSession,
-                                onDeleteSession = chatViewModel::deleteSession,
-                                onOpenAccount = { showAccountDialog = true },
-                                onOpenDisclaimer = { showDisclaimerDialog = true }
-                            )
-                        }
-
-                        composable(Routes.LIBRARY) {
-                            LibraryScreen(
-                                state = libraryState,
-                                language = language,
-                                strings = strings,
-                                bookmarksState = bookmarksState,
-                                onSelectTab = libraryViewModel::selectTab,
-                                onSearchChange = libraryViewModel::updateSearchQuery,
-                                onSelectStateOrUt = libraryViewModel::selectStateOrUt,
-                                onSelectHighCourt = libraryViewModel::selectHighCourt,
-                                onSelectOtherCourt = libraryViewModel::selectOtherCourt,
-                                onOpenDocument = { doc -> navController.navigate("detail/${doc.id}") },
-                                onOpenPdf = { doc -> navController.navigate("pdf/${doc.id}") },
-                                onToggleBookmark = { doc -> mainViewModel.toggleBookmark(doc, language) },
-                                onAskAiAbout = openAiWithPrompt
-                            )
-                        }
-
-                        composable(Routes.AMENDMENTS) {
-                            AmendmentsScreen(
-                                amendments = libraryState.amendments,
-                                language = language,
-                                strings = strings,
-                                onOpenLinkedDocument = { docId -> navController.navigate("detail/$docId") },
-                                onAskAiAboutAmendment = openAiWithPrompt
-                            )
-                        }
-
-                        composable(
-                            route = Routes.DETAIL,
-                            arguments = listOf(navArgument("docId") { type = NavType.StringType })
-                        ) { entry ->
-                            val docId = entry.arguments?.getString("docId").orEmpty()
-                            val doc = SampleLegalCatalog.findDocumentById(docId)
-                            val bookmarkedIds = (bookmarksState as? CloudUiState.Success)?.data ?: emptySet()
-                            if (doc != null) {
-                                DocumentDetailScreen(
-                                    document = doc,
-                                    language = language,
-                                    strings = strings,
-                                    isBookmarked = doc.id in bookmarkedIds,
-                                    onBack = { navController.popBackStack() },
-                                    onToggleBookmark = { mainViewModel.toggleBookmark(doc, language) },
-                                    onOpenPdf = { navController.navigate("pdf/${doc.id}") },
-                                    onAskAi = openAiWithPrompt,
-                                    onReportFeedback = {
-                                        feedbackRelatedDocId = doc.id
-                                        mainViewModel.resetFeedbackState()
-                                        showFeedbackDialog = true
-                                    },
-                                    onOpenDisclaimer = { showDisclaimerDialog = true }
-                                )
-                            }
-                        }
-
-                        composable(
-                            route = Routes.PDF,
-                            arguments = listOf(navArgument("docId") { type = NavType.StringType })
-                        ) { entry ->
-                            val docId = entry.arguments?.getString("docId").orEmpty()
-                            val doc = SampleLegalCatalog.findDocumentById(docId)
-                            if (doc != null) {
-                                PdfViewerScreen(
-                                    document = doc,
-                                    language = language,
-                                    strings = strings,
-                                    onBack = { navController.popBackStack() }
-                                )
-                            }
-                        }
+                composable(
+                    route = Routes.PDF,
+                    arguments = listOf(navArgument("docId") { type = NavType.StringType })
+                ) { entry ->
+                    val docId = entry.arguments?.getString("docId").orEmpty()
+                    val doc = SampleLegalCatalog.findDocumentById(docId)
+                    if (doc != null) {
+                        PdfViewerScreen(
+                            document = doc,
+                            language = language,
+                            strings = strings,
+                            onBack = { navController.popBackStack() }
+                        )
                     }
                 }
             }
@@ -505,6 +424,101 @@ fun BharatLegalApp() {
                     showFeedbackDialog = false
                     mainViewModel.resetFeedbackState()
                 }
+            )
+        }
+    }
+}
+
+@Composable
+private fun MinimalTwoTabBottomBar(
+    isChatSelected: Boolean,
+    isCategoriesSelected: Boolean,
+    homeLabel: String,
+    categoriesLabel: String,
+    onSelectChat: () -> Unit,
+    onSelectCategories: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(36.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            tonalElevation = 2.dp
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CircularNavButton(
+                    selected = isChatSelected,
+                    icon = if (isChatSelected) Icons.Filled.Home else Icons.Outlined.Home,
+                    contentDescription = homeLabel,
+                    testTag = "nav_chat",
+                    onClick = onSelectChat
+                )
+                CircularNavButton(
+                    selected = isCategoriesSelected,
+                    icon = if (isCategoriesSelected) Icons.Filled.GridView else Icons.Outlined.GridView,
+                    contentDescription = categoriesLabel,
+                    testTag = "nav_categories",
+                    onClick = onSelectCategories
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CircularNavButton(
+    selected: Boolean,
+    icon: ImageVector,
+    contentDescription: String,
+    testTag: String,
+    onClick: () -> Unit
+) {
+    val bgColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.tertiaryContainer
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
+        label = "nav_btn_bg"
+    )
+    val iconColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.tertiary
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        label = "nav_btn_tint"
+    )
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = bgColor,
+        border = if (selected) {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.6f))
+        } else {
+            null
+        },
+        modifier = Modifier
+            .size(52.dp)
+            .testTag(testTag)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = iconColor,
+                modifier = Modifier.size(24.dp)
             )
         }
     }
