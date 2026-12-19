@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "258648665546",
+    "project_id": "bharat-legal-ai-77e28",
+    "storage_bucket": "bharat-legal-ai-77e28.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:258648665546:android:d866182ea3b96b2338b333",
+        "android_client_info": {
+          "package_name": "com.example.bharatlegalai"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBKUsb269g8UfPMD2cvAhTonNnUp9Rwgaw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
