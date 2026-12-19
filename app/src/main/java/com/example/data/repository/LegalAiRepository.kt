@@ -149,17 +149,25 @@ class LegalAiRepository {
         }
         val contextualMessage = "$languagePrompt\n\nCitizen Question: $userMessage"
 
-        val finalText = runWithFallback { model ->
-            val chat = model.startChat(history = chatHistory)
-            val buffer = StringBuilder()
-            chat.sendMessageStream(contextualMessage).collect { chunk ->
-                val delta = chunk.text
-                if (!delta.isNullOrEmpty()) {
-                    buffer.append(delta)
-                    emit(AiStreamChunk.Delta(buffer.toString()))
+        val finalText = try {
+            runWithFallback { model ->
+                val chat = model.startChat(history = chatHistory)
+                val buffer = StringBuilder()
+                chat.sendMessageStream(contextualMessage).collect { chunk ->
+                    val delta = chunk.text
+                    if (!delta.isNullOrEmpty()) {
+                        buffer.append(delta)
+                        emit(AiStreamChunk.Delta(buffer.toString()))
+                    }
                 }
+                buffer.toString()
             }
-            buffer.toString()
+        } catch (e: IllegalStateException) {
+            Log.e(TAG, "Firebase AI Logic unavailable", e)
+            throw IllegalStateException(
+                "AI service is unavailable because Firebase is not initialized in this build.",
+                e
+            )
         }
 
         if (finalText.isBlank()) {

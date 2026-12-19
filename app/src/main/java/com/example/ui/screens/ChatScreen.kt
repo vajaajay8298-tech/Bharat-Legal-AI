@@ -233,7 +233,8 @@ fun ChatScreen(
                 voiceManager.clearInputError()
                 voiceManager.startListening(selectedVoiceLocale)
             } else {
-                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                runCatching { micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }
+                    .onFailure { permissionDeniedBanner = true }
             }
         }
     }
@@ -278,7 +279,8 @@ fun ChatScreen(
                 voiceManager.clearInputError()
                 voiceManager.startListening(latestVoiceLocale)
             } else {
-                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                runCatching { micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }
+                    .onFailure { permissionDeniedBanner = true }
             }
         }
     }

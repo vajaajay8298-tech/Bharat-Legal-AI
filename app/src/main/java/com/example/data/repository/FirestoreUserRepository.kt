@@ -1,14 +1,12 @@
 package com.example.data.repository
 
 import android.content.Context
-import com.example.R
+import com.example.core.appcheck.safeFirebaseAuth
+import com.example.core.appcheck.safeFirestore
 import com.example.data.model.BookmarkRecord
 import com.example.data.model.ChatMessageRecord
 import com.example.data.model.ChatSessionRecord
-import com.example.data.model.FeedbackReportRecord
-import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -24,27 +22,31 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 
 class FirestoreUserRepository(
-    private val db: FirebaseFirestore,
-    private val auth: FirebaseAuth = Firebase.auth
+    private val db: FirebaseFirestore? = null,
+    private val auth: FirebaseAuth? = null
 ) {
     constructor(context: Context) : this(
-        FirebaseFirestore.getInstance(
-            context.applicationContext.getString(R.string.firestore_database_id)
-        )
+        db = safeFirestore(context),
+        auth = safeFirebaseAuth(context)
     )
 
+    private fun requireDb(): FirebaseFirestore {
+        return db ?: throw IllegalStateException("Cloud Firestore is not configured in this build.")
+    }
+
     private fun requireUserId(): String {
-        return auth.currentUser?.uid
+        return auth?.currentUser?.uid
             ?: throw IllegalStateException("User must be signed in with Google before accessing Cloud Firestore.")
     }
 
     fun observeChatSessions(userId: String): Flow<List<ChatSessionRecord>> = flow {
         require(userId.isNotBlank()) { "User ID must not be blank" }
+        val firestore = requireDb()
         val uid = requireUserId()
         check(uid == userId) { "Signed-in user mismatch" }
         val path = "users/$uid/chat_sessions"
         emitAll(
-            db.collection("users").document(uid).collection("chat_sessions")
+            firestore.collection("users").document(uid).collection("chat_sessions")
                 .orderBy("updatedAt", Query.Direction.DESCENDING)
                 .snapshots()
                 .map { snap ->
@@ -59,7 +61,7 @@ class FirestoreUserRepository(
                         .firstOrNull()
                     if (firestoreError == null && error is CancellationException) throw error
                     val toLog = firestoreError ?: (error as? Exception)
-                    if (toLog != null && auth.currentUser?.uid == uid) {
+                    if (toLog != null && auth?.currentUser?.uid == uid) {
                         handleFirestoreError(toLog, OperationType.LIST, path)
                     }
                     throw error
@@ -69,11 +71,12 @@ class FirestoreUserRepository(
 
     fun observeSessionMessages(userId: String, sessionId: String): Flow<List<ChatMessageRecord>> = flow {
         require(userId.isNotBlank() && sessionId.isNotBlank()) { "IDs must not be blank" }
+        val firestore = requireDb()
         val uid = requireUserId()
         check(uid == userId) { "Signed-in user mismatch" }
         val path = "users/$uid/chat_sessions/$sessionId/messages"
         emitAll(
-            db.collection("users").document(uid)
+            firestore.collection("users").document(uid)
                 .collection("chat_sessions").document(sessionId)
                 .collection("messages")
                 .orderBy("createdAt", Query.Direction.ASCENDING)
@@ -90,7 +93,7 @@ class FirestoreUserRepository(
                         .firstOrNull()
                     if (firestoreError == null && error is CancellationException) throw error
                     val toLog = firestoreError ?: (error as? Exception)
-                    if (toLog != null && auth.currentUser?.uid == uid) {
+                    if (toLog != null && auth?.currentUser?.uid == uid) {
                         handleFirestoreError(toLog, OperationType.LIST, path)
                     }
                     throw error
@@ -106,12 +109,13 @@ class FirestoreUserRepository(
     ): Result<Unit> {
         var path = "users/unauthenticated/chat_sessions/$sessionId"
         return try {
+            val firestore = requireDb()
             val uid = requireUserId()
             require(sessionId.matches(Regex("^[a-zA-Z0-9_\\-]+$")) && sessionId.length <= 128)
             val safeTitle = title.trim().ifBlank { "Legal Consultation" }.take(120)
             val safePreview = preview.trim().take(300)
             val safeLang = if (languageCode in listOf("en", "hi", "gu")) languageCode else "en"
-            val docRef = db.collection("users").document(uid).collection("chat_sessions").document(sessionId)
+            val docRef = firestore.collection("users").document(uid).collection("chat_sessions").document(sessionId)
             path = docRef.path
             val snapshot = docRef.get().await()
             if (!snapshot.exists()) {
@@ -144,6 +148,7 @@ class FirestoreUserRepository(
     ): Result<Unit> {
         var path = "users/unauthenticated/chat_sessions/$sessionId/messages/$messageId"
         return try {
+            val firestore = requireDb()
             val uid = requireUserId()
             require(sessionId.matches(Regex("^[a-zA-Z0-9_\\-]+$")))
             require(messageId.matches(Regex("^[a-zA-Z0-9_\\-]+$")))
@@ -152,7 +157,7 @@ class FirestoreUserRepository(
             val safeLang = if (languageCode in listOf("en", "hi", "gu")) languageCode else "en"
             val safeCitations = citations.map { it.trim().take(200) }.filter { it.isNotBlank() }.take(20)
 
-            val sessionRef = db.collection("users").document(uid)
+            val sessionRef = firestore.collection("users").document(uid)
                 .collection("chat_sessions").document(sessionId)
             val msgRef = sessionRef.collection("messages").document(messageId)
             path = msgRef.path
@@ -187,8 +192,9 @@ class FirestoreUserRepository(
     suspend fun deleteChatSession(sessionId: String): Result<Unit> {
         var path = "users/unauthenticated/chat_sessions/$sessionId"
         return try {
+            val firestore = requireDb()
             val uid = requireUserId()
-            val sessionRef = db.collection("users").document(uid).collection("chat_sessions").document(sessionId)
+            val sessionRef = firestore.collection("users").document(uid).collection("chat_sessions").document(sessionId)
             path = sessionRef.path
             val messages = sessionRef.collection("messages").get().await()
             for (doc in messages.documents) {
@@ -206,11 +212,12 @@ class FirestoreUserRepository(
 
     fun observeBookmarks(userId: String): Flow<List<BookmarkRecord>> = flow {
         require(userId.isNotBlank()) { "User ID must not be blank" }
+        val firestore = requireDb()
         val uid = requireUserId()
         check(uid == userId) { "Signed-in user mismatch" }
         val path = "users/$uid/bookmarks"
         emitAll(
-            db.collection("users").document(uid).collection("bookmarks")
+            firestore.collection("users").document(uid).collection("bookmarks")
                 .orderBy("createdAt", Query.Direction.DESCENDING)
                 .snapshots()
                 .map { snap ->
@@ -225,7 +232,7 @@ class FirestoreUserRepository(
                         .firstOrNull()
                     if (firestoreError == null && error is CancellationException) throw error
                     val toLog = firestoreError ?: (error as? Exception)
-                    if (toLog != null && auth.currentUser?.uid == uid) {
+                    if (toLog != null && auth?.currentUser?.uid == uid) {
                         handleFirestoreError(toLog, OperationType.LIST, path)
                     }
                     throw error
@@ -241,9 +248,10 @@ class FirestoreUserRepository(
     ): Result<Boolean> {
         var path = "users/unauthenticated/bookmarks/$documentId"
         return try {
+            val firestore = requireDb()
             val uid = requireUserId()
             require(documentId.matches(Regex("^[a-zA-Z0-9_\\-]+$")) && documentId.length <= 128)
-            val docRef = db.collection("users").document(uid).collection("bookmarks").document(documentId)
+            val docRef = firestore.collection("users").document(uid).collection("bookmarks").document(documentId)
             path = docRef.path
             val existing = docRef.get().await()
             if (existing.exists()) {
@@ -277,6 +285,7 @@ class FirestoreUserRepository(
     ): Result<Unit> {
         var path = "users/unauthenticated/feedback"
         return try {
+            val firestore = requireDb()
             val uid = requireUserId()
             val safeCategory = if (category in listOf("INACCURACY", "TRANSLATION", "CITATION", "BUG", "SUGGESTION")) {
                 category
@@ -289,7 +298,7 @@ class FirestoreUserRepository(
                 "Subject and details cannot be empty."
             }
             val safeLang = if (languageCode in listOf("en", "hi", "gu")) languageCode else "en"
-            val docRef = db.collection("users").document(uid).collection("feedback").document()
+            val docRef = firestore.collection("users").document(uid).collection("feedback").document()
             path = docRef.path
 
             val payload = buildMap<String, Any> {

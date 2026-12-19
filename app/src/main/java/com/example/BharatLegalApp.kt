@@ -59,6 +59,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.core.appcheck.safeFirebaseAuth
+import com.example.core.appcheck.safeFirestore
 import com.example.core.auth.attemptAutoSignIn
 import com.example.core.auth.signOutUser
 import com.example.core.localization.AppStringsProvider
@@ -80,9 +82,7 @@ import com.example.ui.viewmodel.CloudUiState
 import com.example.ui.viewmodel.LibraryTabFilter
 import com.example.ui.viewmodel.LibraryViewModel
 import com.example.ui.viewmodel.MainViewModel
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
-import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.auth.FirebaseAuth
 
 private object Routes {
     const val CHAT = "chat"
@@ -97,22 +97,27 @@ private object Routes {
 fun BharatLegalApp() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val credentialManager = remember(context) {
+        runCatching { CredentialManager.create(context) }.getOrNull()
+    }
+    val firebaseAuth = remember(context) { safeFirebaseAuth(context) }
 
-    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
-    DisposableEffect(Unit) {
-        val listener = com.google.firebase.auth.FirebaseAuth.AuthStateListener { auth ->
-            currentUser = auth.currentUser
+    var currentUser by remember(firebaseAuth) { mutableStateOf(firebaseAuth?.currentUser) }
+    DisposableEffect(firebaseAuth) {
+        val auth = firebaseAuth ?: return@DisposableEffect onDispose { }
+        val listener = FirebaseAuth.AuthStateListener { updatedAuth ->
+            currentUser = updatedAuth.currentUser
         }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose { Firebase.auth.removeAuthStateListener(listener) }
+        runCatching { auth.addAuthStateListener(listener) }
+        onDispose { runCatching { auth.removeAuthStateListener(listener) } }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(firebaseAuth, credentialManager) {
+        val auth = firebaseAuth ?: return@LaunchedEffect
         attemptAutoSignIn(
             context = context,
             credentialManager = credentialManager,
-            onAuthSuccess = { currentUser = Firebase.auth.currentUser },
+            onAuthSuccess = { currentUser = auth.currentUser },
             onUnauthenticated = { /* Guest mode allowed */ },
             scope = scope
         )
@@ -126,11 +131,13 @@ fun BharatLegalApp() {
             factory = viewModelFactory {
                 initializer {
                     val app = checkNotNull(this[APPLICATION_KEY])
-                    val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                    val db = safeFirestore(app)
+                    val auth = safeFirebaseAuth(app)
+                    val effectiveUserId = if (db != null) currentUser?.uid else null
                     MainViewModel(
                         preferencesRepository = UserPreferencesRepository(app),
-                        firestoreRepository = FirestoreUserRepository(db),
-                        currentUserId = currentUser?.uid
+                        firestoreRepository = FirestoreUserRepository(db, auth),
+                        currentUserId = effectiveUserId
                     )
                 }
             }
@@ -141,12 +148,14 @@ fun BharatLegalApp() {
             factory = viewModelFactory {
                 initializer {
                     val app = checkNotNull(this[APPLICATION_KEY])
-                    val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                    val db = safeFirestore(app)
+                    val auth = safeFirebaseAuth(app)
+                    val effectiveUserId = if (db != null) currentUser?.uid else null
                     ChatViewModel(
                         aiRepository = LegalAiRepository(),
                         preferencesRepository = UserPreferencesRepository(app),
-                        firestoreRepository = FirestoreUserRepository(db),
-                        currentUserId = currentUser?.uid
+                        firestoreRepository = FirestoreUserRepository(db, auth),
+                        currentUserId = effectiveUserId
                     )
                 }
             }
@@ -200,12 +209,17 @@ fun BharatLegalApp() {
         }
 
         val navigateTopLevel: (String) -> Unit = { route ->
-            navController.navigate(route) {
-                popUpTo(navController.graph.findStartDestination().id) {
-                    saveState = true
+            runCatching {
+                val startDestId = navController.graph.findStartDestination().id
+                navController.navigate(route) {
+                    popUpTo(startDestId) {
+                        saveState = true
+                    }
+                    launchSingleTop = true
+                    restoreState = true
                 }
-                launchSingleTop = true
-                restoreState = true
+            }.onFailure {
+                runCatching { navController.navigate(route) { launchSingleTop = true } }
             }
         }
 
@@ -276,7 +290,7 @@ fun BharatLegalApp() {
                         },
                         onOpenDisclaimer = { showDisclaimerDialog = true },
                         onSignOut = {
-                            signOutUser(credentialManager, scope) {
+                            signOutUser(credentialManager, scope, context) {
                                 currentUser = null
                             }
                         }
@@ -390,7 +404,7 @@ fun BharatLegalApp() {
                 currentLanguage = language,
                 onSelectLanguage = mainViewModel::setLanguage,
                 onSignOut = {
-                    signOutUser(credentialManager, scope) {
+                    signOutUser(credentialManager, scope, context) {
                         currentUser = null
                     }
                 },

@@ -117,127 +117,143 @@ class VoiceChatManager(
     }
 
     private fun attachUtteranceListener() {
-        textToSpeech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(utteranceId: String?) {
-                mainHandler.post {
-                    if (!isDestroyed) {
-                        _outputState.value = _outputState.value.copy(
-                            speakingMessageId = utteranceId,
-                            warningMessage = null
-                        )
+        runCatching {
+            textToSpeech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) {
+                    mainHandler.post {
+                        if (!isDestroyed) {
+                            _outputState.value = _outputState.value.copy(
+                                speakingMessageId = utteranceId,
+                                warningMessage = null
+                            )
+                        }
                     }
                 }
-            }
 
-            override fun onDone(utteranceId: String?) {
-                mainHandler.post {
-                    if (!isDestroyed && _outputState.value.speakingMessageId == utteranceId) {
-                        _outputState.value = _outputState.value.copy(speakingMessageId = null)
+                override fun onDone(utteranceId: String?) {
+                    mainHandler.post {
+                        if (!isDestroyed && _outputState.value.speakingMessageId == utteranceId) {
+                            _outputState.value = _outputState.value.copy(speakingMessageId = null)
+                        }
                     }
                 }
-            }
 
-            @Deprecated("Deprecated in Java")
-            override fun onError(utteranceId: String?) {
-                mainHandler.post {
-                    if (!isDestroyed) {
-                        _outputState.value = _outputState.value.copy(
-                            speakingMessageId = null,
-                            warningMessage = onTtsUnavailableText()
-                        )
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) {
+                    mainHandler.post {
+                        if (!isDestroyed) {
+                            _outputState.value = _outputState.value.copy(
+                                speakingMessageId = null,
+                                warningMessage = onTtsUnavailableText()
+                            )
+                        }
                     }
                 }
-            }
 
-            override fun onError(utteranceId: String?, errorCode: Int) {
-                mainHandler.post {
-                    if (!isDestroyed) {
-                        _outputState.value = _outputState.value.copy(
-                            speakingMessageId = null,
-                            warningMessage = onTtsUnavailableText()
-                        )
+                override fun onError(utteranceId: String?, errorCode: Int) {
+                    mainHandler.post {
+                        if (!isDestroyed) {
+                            _outputState.value = _outputState.value.copy(
+                                speakingMessageId = null,
+                                warningMessage = onTtsUnavailableText()
+                            )
+                        }
                     }
                 }
-            }
 
-            override fun onStop(utteranceId: String?, interrupted: Boolean) {
-                mainHandler.post {
-                    if (!isDestroyed && _outputState.value.speakingMessageId == utteranceId) {
-                        _outputState.value = _outputState.value.copy(speakingMessageId = null)
+                override fun onStop(utteranceId: String?, interrupted: Boolean) {
+                    mainHandler.post {
+                        if (!isDestroyed && _outputState.value.speakingMessageId == utteranceId) {
+                            _outputState.value = _outputState.value.copy(speakingMessageId = null)
+                        }
                     }
                 }
-            }
-        })
+            })
+        }.onFailure { error ->
+            Log.w(TAG, "Unable to attach UtteranceProgressListener", error)
+        }
     }
 
     private fun ensureSpeechRecognizer(): SpeechRecognizer? {
         if (isDestroyed) return null
-        if (!SpeechRecognizer.isRecognitionAvailable(appContext)) {
+        val available = runCatching { SpeechRecognizer.isRecognitionAvailable(appContext) }.getOrDefault(false)
+        if (!available) {
             _isRecognitionAvailable.value = false
             return null
         }
         _isRecognitionAvailable.value = true
         speechRecognizer?.let { return it }
 
-        val recognizer = SpeechRecognizer.createSpeechRecognizer(appContext)
-        recognizer.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) {
-                _inputState.value = VoiceInputState.Listening(partialText = "", rmsDb = 0f)
-            }
+        val recognizer = runCatching {
+            SpeechRecognizer.createSpeechRecognizer(appContext)
+        }.onFailure { error ->
+            Log.w(TAG, "Unable to create SpeechRecognizer", error)
+        }.getOrNull() ?: return null
 
-            override fun onBeginningOfSpeech() {
-                if (_inputState.value !is VoiceInputState.Listening) {
-                    _inputState.value = VoiceInputState.Listening()
+        val listenerAttached = runCatching {
+            recognizer.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) {
+                    _inputState.value = VoiceInputState.Listening(partialText = "", rmsDb = 0f)
                 }
-            }
 
-            override fun onRmsChanged(rmsdB: Float) {
-                val current = _inputState.value
-                if (current is VoiceInputState.Listening) {
-                    _inputState.value = current.copy(rmsDb = rmsdB)
+                override fun onBeginningOfSpeech() {
+                    if (_inputState.value !is VoiceInputState.Listening) {
+                        _inputState.value = VoiceInputState.Listening()
+                    }
                 }
-            }
 
-            override fun onBufferReceived(buffer: ByteArray?) = Unit
+                override fun onRmsChanged(rmsdB: Float) {
+                    val current = _inputState.value
+                    if (current is VoiceInputState.Listening) {
+                        _inputState.value = current.copy(rmsDb = rmsdB)
+                    }
+                }
 
-            override fun onEndOfSpeech() = Unit
+                override fun onBufferReceived(buffer: ByteArray?) = Unit
 
-            override fun onError(error: Int) {
-                Log.w(TAG, "SpeechRecognizer error code=$error")
-                _inputState.value = VoiceInputState.Error(
-                    errorCode = error,
-                    message = onRecognitionErrorText(error)
-                )
-            }
+                override fun onEndOfSpeech() = Unit
 
-            override fun onResults(results: Bundle?) {
-                val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                val transcript = matches?.firstOrNull()?.trim().orEmpty()
-                _inputState.value = VoiceInputState.Idle
-                if (transcript.isNotEmpty()) {
-                    onFinalTranscript(transcript)
-                } else {
+                override fun onError(error: Int) {
+                    Log.w(TAG, "SpeechRecognizer error code=$error")
                     _inputState.value = VoiceInputState.Error(
-                        errorCode = SpeechRecognizer.ERROR_NO_MATCH,
-                        message = onRecognitionErrorText(SpeechRecognizer.ERROR_NO_MATCH)
+                        errorCode = error,
+                        message = onRecognitionErrorText(error)
                     )
                 }
-            }
 
-            override fun onPartialResults(partialResults: Bundle?) {
-                val partial = partialResults
-                    ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                    ?.firstOrNull()
-                    ?.trim()
-                    .orEmpty()
-                if (partial.isNotEmpty()) {
-                    val currentRms = (_inputState.value as? VoiceInputState.Listening)?.rmsDb ?: 0f
-                    _inputState.value = VoiceInputState.Listening(partialText = partial, rmsDb = currentRms)
+                override fun onResults(results: Bundle?) {
+                    val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                    val transcript = matches?.firstOrNull()?.trim().orEmpty()
+                    _inputState.value = VoiceInputState.Idle
+                    if (transcript.isNotEmpty()) {
+                        onFinalTranscript(transcript)
+                    } else {
+                        _inputState.value = VoiceInputState.Error(
+                            errorCode = SpeechRecognizer.ERROR_NO_MATCH,
+                            message = onRecognitionErrorText(SpeechRecognizer.ERROR_NO_MATCH)
+                        )
+                    }
                 }
-            }
 
-            override fun onEvent(eventType: Int, params: Bundle?) = Unit
-        })
+                override fun onPartialResults(partialResults: Bundle?) {
+                    val partial = partialResults
+                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull()
+                        ?.trim()
+                        .orEmpty()
+                    if (partial.isNotEmpty()) {
+                        val currentRms = (_inputState.value as? VoiceInputState.Listening)?.rmsDb ?: 0f
+                        _inputState.value = VoiceInputState.Listening(partialText = partial, rmsDb = currentRms)
+                    }
+                }
+
+                override fun onEvent(eventType: Int, params: Bundle?) = Unit
+            })
+        }.isSuccess
+        if (!listenerAttached) {
+            runCatching { recognizer.destroy() }
+            return null
+        }
         speechRecognizer = recognizer
         return recognizer
     }
@@ -328,33 +344,41 @@ class VoiceChatManager(
                 preferredLocale
             }
 
-            val langResult = tts.setLanguage(effectiveLocale.toLocale())
-            val missingLanguage = langResult == TextToSpeech.LANG_MISSING_DATA ||
-                langResult == TextToSpeech.LANG_NOT_SUPPORTED
-            if (missingLanguage) {
-                _outputState.value = _outputState.value.copy(
-                    warningMessage = onTtsLanguageMissingText(effectiveLocale)
-                )
-                // If Gujarati voice data is missing, do not silently garble it with English unless requested; stop cleanly.
-                if (effectiveLocale == VoiceLocale.GUJARATI_IN) {
-                    return@post
+            runCatching {
+                val langResult = tts.setLanguage(effectiveLocale.toLocale())
+                val missingLanguage = langResult == TextToSpeech.LANG_MISSING_DATA ||
+                    langResult == TextToSpeech.LANG_NOT_SUPPORTED
+                if (missingLanguage) {
+                    _outputState.value = _outputState.value.copy(
+                        warningMessage = onTtsLanguageMissingText(effectiveLocale)
+                    )
+                    // If Gujarati voice data is missing, do not silently garble it with English unless requested; stop cleanly.
+                    if (effectiveLocale == VoiceLocale.GUJARATI_IN) {
+                        return@post
+                    }
+                    // For en-IN fallback to standard English if available
+                    val fallbackRes = tts.setLanguage(Locale.ENGLISH)
+                    if (fallbackRes == TextToSpeech.LANG_MISSING_DATA ||
+                        fallbackRes == TextToSpeech.LANG_NOT_SUPPORTED
+                    ) {
+                        return@post
+                    }
+                } else {
+                    _outputState.value = _outputState.value.copy(warningMessage = null)
                 }
-                // For en-IN fallback to standard English if available
-                val fallbackRes = tts.setLanguage(Locale.ENGLISH)
-                if (fallbackRes == TextToSpeech.LANG_MISSING_DATA ||
-                    fallbackRes == TextToSpeech.LANG_NOT_SUPPORTED
-                ) {
-                    return@post
-                }
-            } else {
-                _outputState.value = _outputState.value.copy(warningMessage = null)
-            }
 
-            tts.setSpeechRate(0.95f)
-            val maxChunk = TextToSpeech.getMaxSpeechInputLength().coerceAtLeast(3500)
-            val speechText = if (cleanText.length > maxChunk) cleanText.take(maxChunk) else cleanText
-            val speakResult = tts.speak(speechText, TextToSpeech.QUEUE_FLUSH, null, messageId)
-            if (speakResult == TextToSpeech.ERROR) {
+                tts.setSpeechRate(0.95f)
+                val maxChunk = TextToSpeech.getMaxSpeechInputLength().coerceAtLeast(3500)
+                val speechText = if (cleanText.length > maxChunk) cleanText.take(maxChunk) else cleanText
+                val speakResult = tts.speak(speechText, TextToSpeech.QUEUE_FLUSH, null, messageId)
+                if (speakResult == TextToSpeech.ERROR) {
+                    _outputState.value = _outputState.value.copy(
+                        speakingMessageId = null,
+                        warningMessage = onTtsUnavailableText()
+                    )
+                }
+            }.onFailure { error ->
+                Log.w(TAG, "TextToSpeech speak failed", error)
                 _outputState.value = _outputState.value.copy(
                     speakingMessageId = null,
                     warningMessage = onTtsUnavailableText()
