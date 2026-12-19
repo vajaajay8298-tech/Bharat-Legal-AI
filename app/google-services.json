@@ -7,6 +7,25 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:258648665546:android:6a0ee60f42e4689638b333",
+        "android_client_info": {
+          "package_name": "com.aistudio.bharatlegalai.kxmvpq"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBKUsb269g8UfPMD2cvAhTonNnUp9Rwgaw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:258648665546:android:d866182ea3b96b2338b333",
         "android_client_info": {
           "package_name": "com.example.bharatlegalai"
